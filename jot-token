@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+interface IERC20 {
+    event Transfer(address indexed from, address indexed to, uint256 value);
+    event Approval(address indexed owner, address indexed spender, uint256 value);
+    function totalSupply() external view returns (uint256);
+    function balanceOf(address account) external view returns (uint256);
+    function transfer(address to, uint256 value) external returns (bool);
+    function allowance(address owner, address spender) external view returns (uint256);
+    function approve(address spender, uint256 value) external returns (bool);
+    function transferFrom(address from, address to, uint256 value) external returns (bool);
+}
+interface IERC20Metadata is IERC20 {
+    function name() external view returns (string memory);
+    function symbol() external view returns (string memory);
+    function decimals() external view returns (uint8);
+}
+abstract contract Context { function _msgSender() internal view virtual returns (address){ return msg.sender; } }
+
+contract ERC20 is Context, IERC20, IERC20Metadata {
+    mapping(address=>uint256) private _balances;
+    mapping(address=>mapping(address=>uint256)) private _allowances;
+    uint256 private _totalSupply; string private _name; string private _symbol;
+    constructor(string memory n, string memory s){ _name=n; _symbol=s; }
+    function name() public view virtual override returns(string memory){return _name;}
+    function symbol() public view virtual override returns(string memory){return _symbol;}
+    function decimals() public view virtual override returns(uint8){return 10;}
+    function totalSupply() public view virtual override returns(uint256){return _totalSupply;}
+    function balanceOf(address a) public view virtual override returns(uint256){return _balances[a];}
+    function transfer(address to,uint256 v) public virtual override returns(bool){_transfer(_msgSender(),to,v);return true;}
+    function allowance(address o,address s) public view virtual override returns(uint256){return _allowances[o][s];}
+    function approve(address s,uint256 v) public virtual override returns(bool){_approve(_msgSender(),s,v);return true;}
+    function transferFrom(address f,address t,uint256 v) public virtual override returns(bool){
+        _spendAllowance(f,_msgSender(),v); _transfer(f,t,v); return true;
+    }
+    function _transfer(address f,address t,uint256 v) internal virtual {
+        require(f!=address(0) && t!=address(0),"ERC20: zero addr");
+        uint256 fb=_balances[f]; require(fb>=v,"ERC20: exceeds bal");
+        unchecked{ _balances[f]=fb-v; _balances[t]+=v; } emit Transfer(f,t,v);
+    }
+    function _mint(address a,uint256 v) internal virtual {
+        require(a!=address(0),"ERC20: mint zero"); _totalSupply+=v;
+        unchecked{ _balances[a]+=v; } emit Transfer(address(0),a,v);
+    }
+    function _approve(address o,address s,uint256 v) internal virtual {
+        require(o!=address(0)&&s!=address(0),"ERC20: zero addr");
+        _allowances[o][s]=v; emit Approval(o,s,v);
+    }
+    function _spendAllowance(address o,address s,uint256 v) internal virtual {
+        uint256 cur=_allowances[o][s];
+        if(cur!=type(uint256).max){ require(cur>=v,"ERC20: no allowance"); unchecked{ _allowances[o][s]=cur-v; } }
+    }
+}
+
+contract JessicaOrca is ERC20 {
+    constructor() ERC20("Jessica & Orca", "JOT") {
+        _mint(msg.sender, 1_000_000 * 10 ** uint256(decimals()));
+    }
+}
